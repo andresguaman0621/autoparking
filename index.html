@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoParking — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #F5F7FA;
+  --surface:   #FFFFFF;
+  --border:    #E8ECF2;
+  --blue:      #2563EB;
+  --blue-light:#EFF4FF;
+  --blue-mid:  #DBEAFE;
+  --teal:      #0891B2;
+  --amber:     #D97706;
+  --red:       #DC2626;
+  --green:     #059669;
+  --text:      #111827;
+  --text2:     #4B5563;
+  --text3:     #9CA3AF;
+  --radius:    12px;
+  --shadow:    0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* HEADER */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 36px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+}
+.h-left { display: flex; align-items: center; gap: 12px; }
+.logo {
+  width: 34px; height: 34px; background: var(--blue); border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 13px; color: #fff; letter-spacing: -0.5px; flex-shrink: 0;
+}
+.h-title { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.4px; }
+.h-title em { color: var(--blue); font-style: normal; }
+.h-sub { font-size: 11.5px; color: var(--text3); font-weight: 400; margin-top: 1px; }
+.h-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  color: var(--blue); background: var(--blue-light);
+  border: 1px solid var(--blue-mid); border-radius: 7px;
+  padding: 5px 12px; display: flex; align-items: center; gap: 6px;
+}
+.h-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+/* MAIN */
+.main { max-width: 1340px; margin: 0 auto; padding: 24px 24px 48px; }
+
+/* KPI ROW */
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 22px 18px;
+  box-shadow: var(--shadow); position: relative; overflow: hidden;
+}
+.kpi-accent {
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--k-color, var(--blue)); border-radius: 12px 12px 0 0;
+}
+.kpi-label {
+  font-size: 10.5px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 8px;
+}
+.kpi-val {
+  font-size: 30px; font-weight: 800; color: var(--text);
+  letter-spacing: -1.5px; line-height: 1;
+}
+.kpi-val.sm   { font-size: 22px; letter-spacing: -0.8px; }
+.kpi-val.mono { font-family: 'JetBrains Mono', monospace; font-size: 18px; letter-spacing: -0.5px; }
+.kpi-note { font-size: 11px; color: var(--text3); margin-top: 6px; font-weight: 400; }
+
+/* GRIDS */
+.grid-3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 14px; }
+.grid-2   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid-1   { margin-bottom: 14px; }
+
+/* CARD */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+}
+.card-head {
+  padding: 18px 22px 0;
+  display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px;
+}
+.card-title { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+.card-desc  { font-size: 11.5px; color: var(--text3); margin-top: 2px; }
+.card-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; font-weight: 500; color: var(--text3);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 5px; padding: 3px 8px; white-space: nowrap; flex-shrink: 0;
+}
+.card-body { padding: 16px 22px 20px; }
+.divider { height: 1px; background: var(--border); margin: 14px 22px 0; }
+
+/* LEGEND */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text2); }
+.legend-dot  { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+/* DONUT STATS */
+.ds-row {
+  display: flex; align-items: center; padding: 10px 14px;
+  border-radius: 9px; gap: 10px; margin-bottom: 8px;
+}
+.ds-dot   { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.ds-label { font-size: 12px; font-weight: 500; color: var(--text2); flex: 1; }
+.ds-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text); font-weight: 500; }
+.ds-rec   { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--blue); font-weight: 500; text-align: right; min-width: 80px; }
+
+/* ── 5-MIN CHART AREA ─────────────────────────────────────────── */
+.five-min-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.five-min-head { padding: 18px 22px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+
+.five-controls {
+  display: flex; align-items: center; gap: 8px;
+}
+.ctrl-btn {
+  height: 28px; padding: 0 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 7px; font-size: 11px; font-weight: 600; color: var(--text2);
+  cursor: pointer; display: flex; align-items: center; gap: 5px;
+  transition: all 0.15s; white-space: nowrap;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.ctrl-btn:hover { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue); }
+.ctrl-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.ctrl-btn svg { width: 13px; height: 13px; }
+
+.scroll-nav { display: flex; align-items: center; gap: 6px; }
+.nav-btn {
+  width: 28px; height: 28px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text2); transition: all 0.15s; font-size: 13px; font-weight: 600;
+}
+.nav-btn:hover { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue); }
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.window-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--text3);
+  min-width: 90px; text-align: center;
+}
+
+.chart-scroll-wrap {
+  overflow: hidden;
+  position: relative;
+}
+.chart-scroll-inner {
+  transition: transform 0.3s ease;
+}
+
+.five-min-body { padding: 12px 22px 20px; }
+
+/* SCROLLBAR for full view */
+.chart-full-scroll { overflow-x: auto; }
+.chart-full-scroll::-webkit-scrollbar { height: 5px; }
+.chart-full-scroll::-webkit-scrollbar-track { background: var(--bg); border-radius: 99px; }
+.chart-full-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+.chart-full-scroll::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* FOOTER */
+.footer {
+  text-align: center; font-size: 10.5px; color: var(--text3);
+  margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="h-left">
+    <div class="logo">AP</div>
+    <div>
+      <div class="h-title">Auto<em>Parking</em> — Dashboard Operativo</div>
+      <div class="h-sub">Afluencia Vehicular & Recaudación · Entradas y Salidas</div>
+    </div>
+  </div>
+  <div class="h-badge"><div class="h-dot"></div>04:58 – 16:55 · 2026-05-05</div>
+</header>
+
+<main class="main">
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-accent" style="--k-color:#2563EB"></div>
+      <div class="kpi-label">Total Vehículos</div>
+      <div class="kpi-val">6,348</div>
+      <div class="kpi-note">con ingreso y salida registrados</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="--k-color:#059669"></div>
+      <div class="kpi-label">Total Recaudado</div>
+      <div class="kpi-val sm">$14,921,822</div>
+      <div class="kpi-note">unidades del sistema</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="--k-color:#D97706"></div>
+      <div class="kpi-label">Permanencia Promedio</div>
+      <div class="kpi-val">61.7 <span style="font-size:16px;font-weight:600;letter-spacing:0">min</span></div>
+      <div class="kpi-note">por vehículo en la jornada</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="--k-color:#7C3AED"></div>
+      <div class="kpi-label">Rango Horario</div>
+      <div class="kpi-val mono">04:58 – 16:55</div>
+      <div class="kpi-note">jornada de ≈ 12 horas</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Afluencia por hora + Tipo Tarifa -->
+  <div class="grid-3-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Afluencia Vehicular por Hora</div>
+          <div class="card-desc">Número de ingresos registrados en cada franja horaria</div>
+        </div>
+        <span class="card-tag">INGRESOS / HORA</span>
+      </div>
+      <div class="divider"></div>
+      <div class="card-body" style="padding-top:12px">
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#2563EB"></div>Flujo normal</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#DC2626"></div>Hora pico</div>
+        </div>
+        <canvas id="cAfluencia" height="90"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Tipo de Tarifa</div>
+          <div class="card-desc">Vehículos con tarifa asignada</div>
+        </div>
+        <span class="card-tag">TIQUETES</span>
+      </div>
+      <div class="divider"></div>
+      <div class="card-body" style="padding-top:16px">
+        <div style="display:flex;gap:22px;align-items:center">
+          <div style="position:relative;width:140px;height:140px;flex-shrink:0">
+            <canvas id="cTarifa" width="140" height="140"></canvas>
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
+              <span style="font-size:20px;font-weight:800;letter-spacing:-1px;color:#111827">3,778</span>
+              <span style="font-size:10px;color:#9CA3AF;font-weight:500;margin-top:1px">vehículos</span>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="ds-row" style="background:#EFF4FF;margin-bottom:8px">
+              <div class="ds-dot" style="background:#2563EB"></div>
+              <div style="flex:1;min-width:0">
+                <div class="ds-label">Tiquetes Livianos</div>
+                <div style="font-size:10px;color:#9CA3AF;margin-top:1px">96.2% del total</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div class="ds-count">3,636</div>
+                <div class="ds-rec">$7,721,822</div>
+              </div>
+            </div>
+            <div class="ds-row" style="background:#ECFEFF;margin-bottom:0">
+              <div class="ds-dot" style="background:#0891B2"></div>
+              <div style="flex:1;min-width:0">
+                <div class="ds-label">Tiquetes Pesados</div>
+                <div style="font-size:10px;color:#9CA3AF;margin-top:1px">3.8% del total</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div class="ds-count">142</div>
+                <div class="ds-rec">$7,100,000</div>
+              </div>
+            </div>
+            <div style="margin-top:12px;padding:10px 12px;background:#F5F7FA;border-radius:8px;border:1px solid #E8ECF2">
+              <div style="font-size:9.5px;color:#9CA3AF;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px">Recaudo promedio / vehículo</div>
+              <div style="display:flex;gap:14px">
+                <div><span style="font-size:10px;color:#2563EB">Livianos · </span><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px">$2,124</span></div>
+                <div><span style="font-size:10px;color:#0891B2">Pesados · </span><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px">$49,999</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Gráfica 5 minutos (expandible) -->
+  <div class="grid-1">
+    <div class="five-min-card">
+      <div class="five-min-head">
+        <div>
+          <div class="card-title">Afluencia en Intervalos de 5 Minutos</div>
+          <div class="card-desc">Ingresos vehiculares cada 5 minutos · <span id="windowInfo" style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#2563EB">04:55 – 16:55</span></div>
+        </div>
+        <div class="five-controls">
+          <!-- Scroll nav (only visible in windowed mode) -->
+          <div class="scroll-nav" id="scrollNav">
+            <button class="nav-btn" id="btnLeft" onclick="scrollWindow(-1)" title="Anterior">&#8592;</button>
+            <div class="window-label" id="winLabel">—</div>
+            <button class="nav-btn" id="btnRight" onclick="scrollWindow(1)" title="Siguiente">&#8594;</button>
+          </div>
+          <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
+          <button class="ctrl-btn" id="btnExpand" onclick="toggleExpand()">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 5V2h3M11 2h3v3M2 11v3h3M14 11v3h-3"/>
+            </svg>
+            Ver todo
+          </button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="five-min-body">
+        <div class="legend" style="margin-bottom:12px">
+          <div class="legend-item"><div class="legend-dot" style="background:#2563EB"></div>Ingresos por intervalo</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#DC2626"></div>Intervalo pico</div>
+        </div>
+        <!-- Windowed view -->
+        <div id="windowedView">
+          <div class="chart-scroll-wrap" style="height:160px;overflow:hidden">
+            <div id="scrollInner" class="chart-scroll-inner" style="display:flex;height:160px;will-change:transform">
+              <canvas id="cFiveMin" height="160" style="display:block;image-rendering:auto"></canvas>
+            </div>
+          </div>
+          <!-- Mini scrollbar indicator -->
+          <div style="margin-top:8px;position:relative;height:4px;background:var(--bg);border-radius:99px;overflow:hidden">
+            <div id="scrollIndicator" style="position:absolute;top:0;left:0;height:100%;background:var(--blue-mid);border-radius:99px;transition:left 0.3s,width 0.3s"></div>
+          </div>
+        </div>
+        <!-- Full scrollable view (hidden by default) -->
+        <div id="fullView" style="display:none">
+          <div class="chart-full-scroll">
+            <canvas id="cFiveMinFull" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Recaudación + Permanencia -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Recaudación por Hora</div>
+          <div class="card-desc">Total acumulado por franja horaria de ingreso</div>
+        </div>
+        <span class="card-tag">RECAUDACIÓN</span>
+      </div>
+      <div class="divider"></div>
+      <div class="card-body" style="padding-top:12px">
+        <canvas id="cRecaudacion" height="105"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Distribución de Permanencia</div>
+          <div class="card-desc">Tiempo de estadía de vehículos por rangos</div>
+        </div>
+        <span class="card-tag">TIEMPO</span>
+      </div>
+      <div class="divider"></div>
+      <div class="card-body" style="padding-top:12px">
+        <canvas id="cPermanencia" height="105"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Cajas (full) -->
+  <div class="grid-1">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Rendimiento por Caja</div>
+          <div class="card-desc">Vehículos atendidos y recaudación total por punto de cobro</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="legend" style="margin:0">
+            <div class="legend-item"><div class="legend-dot" style="background:#2563EB"></div>Vehículos</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#D97706"></div>Recaudación</div>
+          </div>
+          <span class="card-tag">CAJAS</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="card-body" style="padding-top:12px">
+        <canvas id="cCajas" height="55"></canvas>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="footer">AutoParking Sistema · reporte_entradas_salidas.xlsx · Jornada 2026-05-05 · 04:58:53 – 16:55:17</div>
+
+<script>
+// ── GLOBAL DATA ────────────────────────────────────────────────────────────
+const HORAS     = ['04h','05h','06h','07h','08h','09h','10h','11h','12h','13h','14h','15h','16h'];
+const AFLUENCIA = [14,941,601,245,439,697,747,619,576,502,387,351,229];
+const RECAUDAC  = [100003.5,5550243,2730171,620062,1495157,1050236,1365253,715204.5,550157.5,335130,210092.5,200081.5,30.5];
+const PERM_L    = ['0–15 min','15–30 min','30–60 min','1–2 h','2–4 h','4 h+'];
+const PERM_V    = [1567,1073,1523,1423,546,215];
+const CAJAS     = ['NORTE 1','NORTE 2','SUR 1','SUR 2'];
+const CAJAS_V   = [962,758,1086,973];
+const CAJAS_R   = [2955492,2660366.5,5730503.5,3575460];
+
+const LABELS5 = ["04:55","05:00","05:05","05:10","05:15","05:20","05:25","05:30","05:35","05:40","05:45","05:50","05:55","06:00","06:05","06:10","06:15","06:20","06:25","06:30","06:35","06:40","06:45","06:50","06:55","07:00","07:05","07:10","07:15","07:20","07:25","07:30","07:35","07:40","07:45","07:50","07:55","08:00","08:05","08:10","08:15","08:20","08:25","08:30","08:35","08:40","08:45","08:50","08:55","09:00","09:05","09:10","09:15","09:20","09:25","09:30","09:35","09:40","09:45","09:50","09:55","10:00","10:05","10:10","10:15","10:20","10:25","10:30","10:35","10:40","10:45","10:50","10:55","11:00","11:05","11:10","11:15","11:20","11:25","11:30","11:35","11:40","11:45","11:50","11:55","12:00","12:05","12:10","12:15","12:20","12:25","12:30","12:35","12:40","12:45","12:50","12:55","13:00","13:05","13:10","13:15","13:20","13:25","13:30","13:35","13:40","13:45","13:50","13:55","14:00","14:05","14:10","14:15","14:20","14:25","14:30","14:35","14:40","14:45","14:50","14:55","15:00","15:05","15:10","15:15","15:20","15:25","15:30","15:35","15:40","15:45","15:50","15:55","16:00","16:05","16:10","16:15","16:20","16:25","16:30","16:35","16:40","16:45","16:50","16:55"];
+const COUNTS5 = [14,74,85,81,93,82,73,86,89,82,88,56,52,49,47,26,76,54,55,35,41,50,65,39,64,55,63,52,12,5,3,2,4,6,4,11,28,36,27,27,23,34,22,40,36,45,46,49,54,52,45,68,62,54,65,60,56,59,65,41,70,54,70,55,49,65,65,60,71,62,75,62,59,54,56,49,37,18,48,49,62,68,67,56,55,50,56,66,49,54,46,46,34,54,49,39,33,39,54,53,49,43,53,36,37,29,38,34,37,21,36,36,27,38,36,31,36,28,32,31,35,35,32,23,34,35,32,26,24,26,31,24,29,28,27,29,25,26,19,20,15,17,12,9,2];
+
+const MAX5    = Math.max(...COUNTS5);
+const TOTAL_N = LABELS5.length; // 145
+
+// ── CHART DEFAULTS ─────────────────────────────────────────────────────────
+Chart.defaults.font.family = "'Plus Jakarta Sans',sans-serif";
+Chart.defaults.font.size   = 11.5;
+Chart.defaults.color       = '#9CA3AF';
+
+const GRID = { color:'#F0F2F6', drawBorder:false };
+const TICK = { color:'#9CA3AF', font:{ family:"'JetBrains Mono',monospace", size:10 } };
+const TIP  = {
+  backgroundColor:'#fff', titleColor:'#111827', bodyColor:'#4B5563',
+  borderColor:'#E8ECF2', borderWidth:1, padding:10, cornerRadius:8,
+};
+
+// ── 1 AFLUENCIA HORARIA ────────────────────────────────────────────────────
+new Chart('cAfluencia', {
+  type:'bar',
+  data:{
+    labels:HORAS,
+    datasets:[{
+      data:AFLUENCIA,
+      backgroundColor:AFLUENCIA.map(v=>v===Math.max(...AFLUENCIA)?'rgba(220,38,38,0.85)':'rgba(37,99,235,0.72)'),
+      hoverBackgroundColor:AFLUENCIA.map(v=>v===Math.max(...AFLUENCIA)?'#DC2626':'#2563EB'),
+      borderRadius:5, borderSkipped:false, barPercentage:0.68,
+    }]
+  },
+  options:{
+    responsive:true, plugins:{legend:{display:false},
+      tooltip:{...TIP, callbacks:{
+        title:c=>`Hora ${c[0].label}`,
+        label:c=>` ${c.parsed.y.toLocaleString()} vehículos`
+      }}
+    },
+    scales:{
+      x:{ grid:{display:false}, ticks:TICK },
+      y:{ grid:GRID, border:{display:false}, ticks:{...TICK, callback:v=>v.toLocaleString()} }
+    }
+  }
+});
+
+// ── 2 DONUT TARIFA ─────────────────────────────────────────────────────────
+new Chart('cTarifa', {
+  type:'doughnut',
+  data:{
+    labels:['Livianos','Pesados'],
+    datasets:[{ data:[3636,142], backgroundColor:['#2563EB','#0891B2'], borderColor:'#FFFFFF', borderWidth:3, hoverOffset:6 }]
+  },
+  options:{
+    cutout:'68%', responsive:false, maintainAspectRatio:false,
+    animation:{animateRotate:true,duration:900},
+    plugins:{ legend:{display:false},
+      tooltip:{...TIP, callbacks:{ label:c=>` ${c.label}: ${c.parsed.toLocaleString()} veh.` }}
+    }
+  }
+});
+
+// ── 3 RECAUDACIÓN HORARIA ──────────────────────────────────────────────────
+(()=>{
+  const ctx=document.getElementById('cRecaudacion').getContext('2d');
+  const g=ctx.createLinearGradient(0,0,0,220);
+  g.addColorStop(0,'rgba(5,150,105,0.18)');
+  g.addColorStop(1,'rgba(5,150,105,0.01)');
+  new Chart(ctx,{
+    type:'line',
+    data:{labels:HORAS, datasets:[{
+      data:RECAUDAC, borderColor:'#059669', backgroundColor:g,
+      borderWidth:2, pointBackgroundColor:'#fff', pointBorderColor:'#059669',
+      pointBorderWidth:2, pointRadius:4, pointHoverRadius:7, fill:true, tension:0.4,
+    }]},
+    options:{
+      responsive:true, plugins:{legend:{display:false},
+        tooltip:{...TIP, callbacks:{ title:c=>`Hora ${c[0].label}`, label:c=>` $${c.parsed.y.toLocaleString()}` }}
+      },
+      scales:{
+        x:{ grid:{display:false}, ticks:TICK },
+        y:{ grid:GRID, border:{display:false}, ticks:{...TICK, callback:v=>`$${(v/1e6).toFixed(1)}M`} }
+      }
+    }
+  });
+})();
+
+// ── 4 PERMANENCIA ──────────────────────────────────────────────────────────
+new Chart('cPermanencia', {
+  type:'bar',
+  data:{
+    labels:PERM_L,
+    datasets:[{
+      data:PERM_V,
+      backgroundColor:['#BFDBFE','#93C5FD','#60A5FA','#3B82F6','#2563EB','#1D4ED8'],
+      borderRadius:5, borderSkipped:false, barPercentage:0.65,
+    }]
+  },
+  options:{
+    responsive:true, plugins:{legend:{display:false},
+      tooltip:{...TIP, callbacks:{ label:c=>` ${c.parsed.y.toLocaleString()} vehículos` }}
+    },
+    scales:{
+      x:{ grid:{display:false}, ticks:{...TICK, font:{family:"'JetBrains Mono',monospace",size:9.5}} },
+      y:{ grid:GRID, border:{display:false}, ticks:{...TICK, callback:v=>v.toLocaleString()} }
+    }
+  }
+});
+
+// ── 5 CAJAS ────────────────────────────────────────────────────────────────
+new Chart('cCajas', {
+  type:'bar',
+  data:{
+    labels:CAJAS,
+    datasets:[
+      { label:'Vehículos', data:CAJAS_V,
+        backgroundColor:'rgba(37,99,235,0.75)', hoverBackgroundColor:'#2563EB',
+        borderRadius:5, borderSkipped:false, yAxisID:'yV', barPercentage:0.45, categoryPercentage:0.6 },
+      { label:'Recaudación', data:CAJAS_R, type:'line',
+        borderColor:'#D97706', backgroundColor:'transparent', borderWidth:2,
+        pointBackgroundColor:'#fff', pointBorderColor:'#D97706',
+        pointBorderWidth:2, pointRadius:6, pointHoverRadius:9,
+        tension:0.3, yAxisID:'yR' }
+    ]
+  },
+  options:{
+    responsive:true, plugins:{legend:{display:false},
+      tooltip:{...TIP, callbacks:{ label:c=>c.dataset.label==='Recaudación'?` $${c.parsed.y.toLocaleString()}`:` ${c.parsed.y.toLocaleString()} veh.` }}
+    },
+    scales:{
+      x:{ grid:{display:false}, ticks:TICK },
+      yV:{ type:'linear', position:'left', grid:GRID, border:{display:false},
+           ticks:{...TICK, callback:v=>v.toLocaleString()},
+           title:{display:true,text:'Vehículos',color:'#2563EB',font:{size:9.5,family:"'JetBrains Mono',monospace"}} },
+      yR:{ type:'linear', position:'right', grid:{display:false}, border:{display:false},
+           ticks:{...TICK, callback:v=>`$${(v/1e6).toFixed(1)}M`},
+           title:{display:true,text:'Recaudación',color:'#D97706',font:{size:9.5,family:"'JetBrains Mono',monospace"}} }
+    }
+  }
+});
+
+// ── 5-MIN CHART (windowed + full) ──────────────────────────────────────────
+const BAR_W        = 28;   // px per bar in windowed mode
+const WINDOW_SIZE  = 24;   // bars visible at once (= 2 hours)
+let   windowOffset = 0;    // current starting index
+let   isExpanded   = false;
+let   chartFull    = null;
+
+function barColors(arr) {
+  const mx = Math.max(...arr);
+  return arr.map(v => v === mx ? 'rgba(220,38,38,0.85)' : 'rgba(37,99,235,0.72)');
+}
+function barHover(arr) {
+  const mx = Math.max(...arr);
+  return arr.map(v => v === mx ? '#DC2626' : '#2563EB');
+}
+
+// Build the windowed chart once
+const canvasW = document.getElementById('cFiveMin');
+const totalFullWidth = TOTAL_N * BAR_W;
+canvasW.width  = totalFullWidth;
+canvasW.height = 160;
+
+const chartWindowed = new Chart(canvasW, {
+  type:'bar',
+  data:{
+    labels:LABELS5,
+    datasets:[{
+      data:COUNTS5,
+      backgroundColor:barColors(COUNTS5),
+      hoverBackgroundColor:barHover(COUNTS5),
+      borderRadius:4, borderSkipped:false,
+      barThickness: BAR_W - 6,
+    }]
+  },
+  options:{
+    responsive:false,
+    maintainAspectRatio:false,
+    animation:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...TIP, callbacks:{
+        title:c=>`${c[0].label} – ${nextLabel(c[0].dataIndex)}`,
+        label:c=>` ${c.parsed.y.toLocaleString()} vehículos`
+      }}
+    },
+    scales:{
+      x:{ grid:{display:false}, ticks:{
+        ...TICK,
+        maxRotation:0, autoSkip:false,
+        callback:(val,i)=>{ return LABELS5[i]; }
+      }},
+      y:{ grid:GRID, border:{display:false}, ticks:{...TICK, callback:v=>v.toLocaleString()}, max: MAX5 + 5 }
+    }
+  }
+});
+
+function nextLabel(i){ return i+1 < LABELS5.length ? LABELS5[i+1] : '17:00'; }
+
+// Position the canvas so only WINDOW_SIZE bars are visible
+function updateWindow() {
+  const visiblePx = WINDOW_SIZE * BAR_W;
+  const maxOffset = TOTAL_N - WINDOW_SIZE;
+  windowOffset    = Math.max(0, Math.min(windowOffset, maxOffset));
+
+  const translateX = -windowOffset * BAR_W;
+  document.getElementById('scrollInner').style.transform = `translateX(${translateX}px)`;
+
+  // Wrapper width = window
+  document.querySelector('.chart-scroll-wrap').style.width = visiblePx + 'px';
+  document.getElementById('scrollInner').style.width = totalFullWidth + 'px';
+
+  // Labels for the visible window
+  const first = LABELS5[windowOffset];
+  const last  = LABELS5[Math.min(windowOffset + WINDOW_SIZE - 1, TOTAL_N-1)];
+  document.getElementById('winLabel').textContent = `${first}–${last}`;
+  document.getElementById('windowInfo').textContent = `${first} – ${last}`;
+
+  // Nav buttons
+  document.getElementById('btnLeft').disabled  = windowOffset === 0;
+  document.getElementById('btnRight').disabled = windowOffset >= maxOffset;
+
+  // Mini scrollbar
+  const pct  = windowOffset / maxOffset;
+  const wPct = WINDOW_SIZE / TOTAL_N;
+  const ind  = document.getElementById('scrollIndicator');
+  ind.style.width = (wPct * 100) + '%';
+  ind.style.left  = (pct * (100 - wPct * 100)) + '%';
+}
+
+function scrollWindow(dir) {
+  // Jump by ~half a window (12 intervals)
+  windowOffset += dir * 12;
+  updateWindow();
+}
+
+function toggleExpand() {
+  isExpanded = !isExpanded;
+  const btn = document.getElementById('btnExpand');
+  const wv  = document.getElementById('windowedView');
+  const fv  = document.getElementById('fullView');
+  const nav = document.getElementById('scrollNav');
+
+  if (isExpanded) {
+    btn.classList.add('active');
+    btn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 2H2v3M14 5V2h-3M2 11v3h3M11 14h3v-3"/></svg> Compactar`;
+    wv.style.display  = 'none';
+    fv.style.display  = 'block';
+    nav.style.display = 'none';
+    document.getElementById('windowInfo').textContent = '04:55 – 16:55';
+
+    // Build full chart once
+    if (!chartFull) {
+      const cvFull = document.getElementById('cFiveMinFull');
+      const fullW  = TOTAL_N * 22; // tighter bars in full view
+      cvFull.width  = fullW;
+      cvFull.height = 160;
+
+      chartFull = new Chart(cvFull, {
+        type:'bar',
+        data:{
+          labels:LABELS5,
+          datasets:[{
+            data:COUNTS5,
+            backgroundColor:barColors(COUNTS5),
+            hoverBackgroundColor:barHover(COUNTS5),
+            borderRadius:3, borderSkipped:false,
+            barThickness:14,
+          }]
+        },
+        options:{
+          responsive:false, maintainAspectRatio:false,
+          plugins:{
+            legend:{display:false},
+            tooltip:{...TIP, callbacks:{
+              title:c=>`${c[0].label} – ${nextLabel(c[0].dataIndex)}`,
+              label:c=>` ${c.parsed.y.toLocaleString()} vehículos`
+            }}
+          },
+          scales:{
+            x:{ grid:{display:false}, ticks:{
+              ...TICK,
+              maxRotation:45, autoSkip:true, autoSkipPadding:14,
+            }},
+            y:{ grid:GRID, border:{display:false}, ticks:{...TICK, callback:v=>v.toLocaleString()}, max:MAX5+5 }
+          }
+        }
+      });
+    }
+  } else {
+    btn.classList.remove('active');
+    btn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5V2h3M11 2h3v3M2 11v3h3M14 11v3h-3"/></svg> Ver todo`;
+    wv.style.display  = 'block';
+    fv.style.display  = 'none';
+    nav.style.display = 'flex';
+    updateWindow();
+  }
+}
+
+// Init
+updateWindow();
+</script>
+</body>
+</html>
